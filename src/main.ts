@@ -1,56 +1,221 @@
+/**
+ * LookAwry Electron - Main Process Entry Point
+ *
+ * Orchestrates the break timer, tray, windows, and IPC communication.
+ */
+
 import { app, BrowserWindow } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
+
+import {
+  BreakTimer,
+  SettingsManager,
+  Settings,
+  TimerPhase,
+  BreakTimerEvent,
+} from './core';
+import {
+  TrayManager,
+  TrayCallbacks,
+  WindowManager,
+  ElectronStorage,
+  registerIpcHandlers,
+  IpcChannels,
+} from './main/index';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
   app.quit();
 }
 
-const createWindow = () => {
-  // Create the browser window.
-  const mainWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-    },
-  });
+// Vite plugin injects these globals
+declare const MAIN_WINDOW_VITE_DEV_SERVER_URL: string | undefined;
+declare const MAIN_WINDOW_VITE_NAME: string;
 
-  // and load the index.html of the app.
-  if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
-    mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
-  } else {
-    mainWindow.loadFile(
-      path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`),
-    );
+/**
+ * Main application class - orchestrates all components
+ */
+class LookAwryApp {
+  private timer: BreakTimer;
+  private settingsManager: SettingsManager;
+  private trayManager: TrayManager | null = null;
+  private windowManager: WindowManager | null = null;
+  private tickInterval: NodeJS.Timeout | null = null;
+
+  constructor() {
+    // Initialize settings with persistent storage
+    const storage = new ElectronStorage();
+    this.settingsManager = new SettingsManager(storage);
+
+    // Load settings and create timer
+    const settings = this.settingsManager.load();
+    this.timer = new BreakTimer(settings);
+
+    // Set up timer event handler
+    this.timer.onEvent(this.handleTimerEvent.bind(this));
   }
 
-  // Open the DevTools.
-  mainWindow.webContents.openDevTools();
-};
+  /**
+   * Initialize the application after Electron is ready
+   */
+  async init(): Promise<void> {
+    // Create window manager
+    const preloadPath = path.join(__dirname, 'preload.js');
+    this.windowManager = new WindowManager(preloadPath, {
+      devTools: !app.isPackaged,
+    });
 
-// This method will be called when Electron has finished
-// initialization and is ready to create browser windows.
-// Some APIs can only be used after this event occurs.
-app.on('ready', createWindow);
+    // Create tray manager with callbacks
+    const trayCallbacks: TrayCallbacks = {
+      onPause: () => this.timer.pause(),
+      onResume: () => this.timer.resume(),
+      onTakeBreakNow: () => this.timer.startBreakNow(),
+      onSkipBreak: () => this.timer.skipBreak(),
+      onOpenSettings: () => this.windowManager?.showSettingsWindow(),
+      onQuit: () => this.quit(),
+    };
+    this.trayManager = new TrayManager(trayCallbacks);
+    this.trayManager.init();
 
-// Quit when all windows are closed, except on macOS. There, it's common
-// for applications and their menu bar to stay active until the user quits
-// explicitly with Cmd + Q.
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
+    // Register IPC handlers
+    registerIpcHandlers({
+      timer: this.timer,
+      windowManager: this.windowManager,
+      onSettingsChange: this.handleSettingsChange.bind(this),
+    });
+
+    // Update tray with initial state
+    this.trayManager.updateState(this.timer.state);
+
+    // Start the tick interval (1 second)
+    this.startTicking();
+  }
+
+  /**
+   * Clean up resources
+   */
+  destroy(): void {
+    this.stopTicking();
+    this.trayManager?.destroy();
+    this.windowManager?.closeAll();
+  }
+
+  /**
+   * Quit the application
+   */
+  quit(): void {
+    this.destroy();
     app.quit();
   }
+
+  // MARK: - Private Methods
+
+  private startTicking(): void {
+    this.tickInterval = setInterval(() => {
+      this.timer.tick();
+    }, 1000);
+  }
+
+  private stopTicking(): void {
+    if (this.tickInterval) {
+      clearInterval(this.tickInterval);
+      this.tickInterval = null;
+    }
+  }
+
+  private handleTimerEvent(event: BreakTimerEvent): void {
+    // Update tray on every tick
+    if (event.type === 'tick') {
+      this.trayManager?.updateState(event.state);
+
+      // Broadcast state to all renderer windows
+      this.broadcastToRenderers(IpcChannels.TIMER_STATE_UPDATE, {
+        phase: event.state.phase,
+        remainingSeconds: event.state.remainingSeconds,
+        isPaused: event.state.isPaused,
+        isSmartPaused: event.state.isSmartPaused,
+      });
+    }
+
+    // Broadcast all events to renderers
+    this.broadcastToRenderers(IpcChannels.TIMER_EVENT, event);
+
+    // Handle specific events
+    switch (event.type) {
+      case 'preBreakWarning':
+        this.windowManager?.showPreBreakNotification();
+        break;
+
+      case 'breakStarted':
+        this.windowManager?.closePreBreakNotification();
+        this.windowManager?.showBreakOverlay();
+        break;
+
+      case 'breakEnded':
+        this.windowManager?.closeBreakOverlay();
+        break;
+
+      case 'paused':
+      case 'resumed':
+        this.trayManager?.updateState(this.timer.state);
+        break;
+    }
+  }
+
+  private handleSettingsChange(partialSettings: Partial<Settings>): void {
+    // Load current settings
+    const currentSettings = this.settingsManager.load();
+
+    // Merge with new settings
+    const newSettings: Settings = {
+      ...currentSettings,
+      ...partialSettings,
+    };
+
+    // Save and update timer
+    this.settingsManager.save(newSettings);
+    this.timer.updateSettings(newSettings);
+
+    // Handle launch at login
+    if (partialSettings.launchAtLogin !== undefined) {
+      app.setLoginItemSettings({
+        openAtLogin: partialSettings.launchAtLogin,
+      });
+    }
+  }
+
+  private broadcastToRenderers(channel: string, data: unknown): void {
+    const windows = BrowserWindow.getAllWindows();
+    for (const window of windows) {
+      if (!window.isDestroyed()) {
+        window.webContents.send(channel, data);
+      }
+    }
+  }
+}
+
+// Application instance
+let lookAwryApp: LookAwryApp | null = null;
+
+// This method will be called when Electron has finished initialization
+app.on('ready', async () => {
+  lookAwryApp = new LookAwryApp();
+  await lookAwryApp.init();
+});
+
+// Quit when all windows are closed, except on macOS
+app.on('window-all-closed', () => {
+  // On macOS, keep running (menu bar app)
+  // On other platforms, this is normal behavior but we're a tray app
+  // so we don't quit when windows close
 });
 
 app.on('activate', () => {
-  // On OS X it's common to re-create a window in the app when the
-  // dock icon is clicked and there are no other windows open.
-  if (BrowserWindow.getAllWindows().length === 0) {
-    createWindow();
-  }
+  // On macOS, re-show settings when dock icon is clicked
+  // (if we had a dock icon, which we don't for a menu bar app)
 });
 
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and import them here.
+app.on('before-quit', () => {
+  lookAwryApp?.destroy();
+});
