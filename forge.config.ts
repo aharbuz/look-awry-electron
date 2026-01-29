@@ -1,6 +1,7 @@
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
+import { MakerDMG } from '@electron-forge/maker-dmg';
 import { MakerDeb } from '@electron-forge/maker-deb';
 import { MakerRpm } from '@electron-forge/maker-rpm';
 import { VitePlugin } from '@electron-forge/plugin-vite';
@@ -12,14 +13,31 @@ const config: ForgeConfig = {
     asar: true,
     icon: './assets/icon',
     name: 'LookAwry',
+    executableName: 'lookawry',
+    appBundleId: 'com.aharbuz.lookawry',
+    appCategoryType: 'public.app-category.productivity',
     extraResource: ['./assets'],
   },
   rebuildConfig: {},
   makers: [
     new MakerSquirrel({}),
-    new MakerZIP({}, ['darwin']),
-    new MakerRpm({}),
-    new MakerDeb({}),
+    new MakerZIP({}, ['darwin', 'linux']),
+    new MakerDMG({
+      icon: './assets/icon.icns',
+      format: 'ULFO',
+    }),
+    new MakerDeb({
+      options: {
+        icon: './assets/icon.png',
+        categories: ['Utility'],
+      },
+    }),
+    new MakerRpm({
+      options: {
+        icon: './assets/icon.png',
+        categories: ['Utility'],
+      },
+    }),
   ],
   plugins: [
     new VitePlugin({

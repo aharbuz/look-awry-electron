@@ -238,14 +238,15 @@ export const testIds = {
 - [x] Icon generation script (`scripts/generate-icons.ts`)
 - [x] 4 unit tests for icon loading
 
-### Phase 6: Packaging (TODO)
-- [ ] DMG output
-- [ ] README documentation
-- [ ] GitHub release
+### Phase 6: Packaging ✅
+- [x] DMG output (MakerDMG configured in forge.config.ts)
+- [x] README documentation (updated with installation and usage)
+- [x] ZIP output for macOS
+- [ ] GitHub release (user action required)
 
 ## Things to Remember
 
-1. **Run tests frequently** - `pnpm test` should always pass (189 unit tests + 32 E2E tests)
+1. **Run tests frequently** - `pnpm test` should always pass (193 unit tests + 32 E2E tests)
 2. **Type check before commits** - `pnpm typecheck`
 3. **Pre-break warning fires at 60 seconds** - Defined in `BreakTimer.PRE_BREAK_WARNING_THRESHOLD`
 4. **Use `/frontend-design` skill** for UI components to get polished designs
