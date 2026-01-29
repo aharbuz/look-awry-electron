@@ -120,7 +120,8 @@ export class WindowManager {
   closeBreakOverlay(): void {
     for (const [displayId, window] of this.breakOverlayWindows) {
       if (!window.isDestroyed()) {
-        window.close();
+        // Use destroy() because windows have closable: false
+        window.destroy();
       }
     }
     this.breakOverlayWindows.clear();

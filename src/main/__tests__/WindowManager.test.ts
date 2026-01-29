@@ -13,6 +13,7 @@ function createMockWindowFn() {
     showInactive: jest.fn(),
     focus: jest.fn(),
     close: jest.fn(),
+    destroy: jest.fn(),
     isDestroyed: jest.fn().mockReturnValue(false),
     once: jest.fn((event: string, callback: () => void) => {
       if (event === 'ready-to-show') {
@@ -185,12 +186,13 @@ describe('WindowManager', () => {
   });
 
   describe('closeBreakOverlay', () => {
-    it('should close all overlay windows', () => {
+    it('should destroy all overlay windows', () => {
       const windows = windowManager.showBreakOverlay();
 
       windowManager.closeBreakOverlay();
 
-      expect(mockWindowInstance.close).toHaveBeenCalled();
+      // Uses destroy() instead of close() because overlay windows have closable: false
+      expect(mockWindowInstance.destroy).toHaveBeenCalled();
     });
 
     it('should handle close when no overlays exist', () => {

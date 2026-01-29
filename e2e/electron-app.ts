@@ -78,12 +78,42 @@ export const test = base.extend<ElectronFixtures>({
       },
     });
 
-    // Wait for app to initialize
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    // Wait for app to initialize and verify it's ready
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+
+    // Verify app is ready by checking lookAwryApp exists
+    const appReady = await electronApp.evaluate(() => {
+      const app = (global as unknown as { lookAwryApp: unknown }).lookAwryApp;
+      return !!app;
+    });
+
+    if (!appReady) {
+      // Wait a bit more if not ready
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
 
     await use(electronApp);
 
-    await electronApp.close();
+    // Teardown: Destroy all windows first (fullscreen overlays with closable:false need destroy())
+    try {
+      await electronApp.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows().forEach((win) => {
+          if (!win.isDestroyed()) {
+            win.destroy();
+          }
+        });
+      });
+      // Small delay to let windows cleanup
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    } catch {
+      // App may already be closing
+    }
+
+    try {
+      await electronApp.close();
+    } catch {
+      // App may already be closed
+    }
   },
 
   testApi: async ({ electronApp }, use) => {
@@ -166,11 +196,13 @@ export class TestApi {
   }
 
   /**
-   * Open the break overlay
+   * Open the break overlay (also starts a break to ensure component renders)
    */
   async openBreakOverlay(): Promise<Page> {
+    // First start a break to put timer in 'inBreak' phase (required for BreakOverlay component to render)
     await this.app.evaluate(() => {
-      const app = (global as unknown as { lookAwryApp: { windowManager: { showBreakOverlay: () => void } } }).lookAwryApp;
+      const app = (global as unknown as { lookAwryApp: { timer: { startBreakNow: () => void }, windowManager: { showBreakOverlay: () => void } } }).lookAwryApp;
+      app?.timer?.startBreakNow();
       app?.windowManager?.showBreakOverlay();
     });
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -188,11 +220,13 @@ export class TestApi {
   }
 
   /**
-   * Open the pre-break notification
+   * Open the pre-break notification (also transitions timer to pre-break state)
    */
   async openPreBreakNotification(): Promise<Page> {
+    // First transition to pre-break state to ensure component receives proper events
     await this.app.evaluate(() => {
-      const app = (global as unknown as { lookAwryApp: { windowManager: { showPreBreakNotification: () => void } } }).lookAwryApp;
+      const app = (global as unknown as { lookAwryApp: { timer: { fastForwardToPreBreak: () => void }, windowManager: { showPreBreakNotification: () => void } } }).lookAwryApp;
+      app?.timer?.fastForwardToPreBreak();
       app?.windowManager?.showPreBreakNotification();
     });
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -261,13 +295,34 @@ export class TestApi {
   }
 
   /**
-   * Get the current timer state
+   * Get the current timer state (with retry for robustness)
    */
   async getTimerState(): Promise<{
     phase: string;
     remainingSeconds: number;
     isPaused: boolean;
   }> {
+    // Retry a few times in case app is still initializing
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const state = await this.app.evaluate(() => {
+          const app = (global as unknown as { lookAwryApp: { timer: { state: unknown } } }).lookAwryApp;
+          return app?.timer?.state as {
+            phase: string;
+            remainingSeconds: number;
+            isPaused: boolean;
+          };
+        });
+        if (state) {
+          return state;
+        }
+      } catch {
+        // App might be closing/closed
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+
+    // Return last attempt even if undefined
     return this.app.evaluate(() => {
       const app = (global as unknown as { lookAwryApp: { timer: { state: unknown } } }).lookAwryApp;
       return app?.timer?.state as {
@@ -282,9 +337,10 @@ export class TestApi {
    * Advance the timer by a number of seconds (simulates ticks)
    */
   async advanceTimer(seconds: number): Promise<void> {
-    await this.app.evaluate((seconds) => {
+    // First arg to evaluate callback is Electron module, second is our custom arg
+    await this.app.evaluate((_electron, s) => {
       const app = (global as unknown as { lookAwryApp: { timer: { simulateTicks: (n: number) => void } } }).lookAwryApp;
-      app?.timer?.simulateTicks(seconds);
+      app?.timer?.simulateTicks(s);
     }, seconds);
   }
 

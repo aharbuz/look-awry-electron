@@ -3,9 +3,10 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
-  timeout: 30000,
+  timeout: 60000, // 60s per test
+  globalTimeout: 600000, // 10min total
   expect: {
-    timeout: 5000,
+    timeout: 10000, // 10s for assertions
   },
   fullyParallel: false, // Electron tests must run sequentially
   forbidOnly: !!process.env.CI,

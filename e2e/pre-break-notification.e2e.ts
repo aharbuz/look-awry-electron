@@ -59,29 +59,16 @@ test.describe('GT-06: Pre-Break Notification', () => {
   });
 
   test('pre-break notification appears before break', async ({ testApi, electronApp }) => {
-    // Get current state
-    const state = await testApi.getTimerState();
+    // Fast-forward to pre-break threshold (this triggers the preBreakWarning event)
+    await testApi.fastForwardToPreBreak();
 
-    // If we're in working phase, advance timer to 60 seconds before break
-    // (The pre-break warning threshold is 60 seconds)
-    if (state.phase === 'working') {
-      // Advance to 61 seconds before break ends
-      const secondsToAdvance = state.remainingSeconds - 61;
-      if (secondsToAdvance > 0) {
-        await testApi.advanceTimer(secondsToAdvance);
-      }
+    // Wait for notification window to appear
+    await new Promise((resolve) => setTimeout(resolve, 1000));
 
-      // Advance one more second to trigger pre-break warning
-      await testApi.advanceTimer(1);
+    // Find the pre-break notification window
+    const windows = electronApp.windows();
+    const notificationWindow = windows.find((w) => w.url().includes('#/prebreak'));
 
-      // Wait for notification window to appear
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      // Find the pre-break notification window
-      const windows = electronApp.windows();
-      const notificationWindow = windows.find((w) => w.url().includes('#/prebreak'));
-
-      expect(notificationWindow).toBeTruthy();
-    }
+    expect(notificationWindow).toBeTruthy();
   });
 });

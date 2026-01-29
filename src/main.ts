@@ -38,10 +38,12 @@ declare const MAIN_WINDOW_VITE_NAME: string;
  * Main application class - orchestrates all components
  */
 class LookAwryApp {
-  private timer: BreakTimer;
+  // Public for E2E test access
+  timer: BreakTimer;
+  windowManager: WindowManager | null = null;
+
   private settingsManager: SettingsManager;
   private trayManager: TrayManager | null = null;
-  private windowManager: WindowManager | null = null;
   private tickInterval: NodeJS.Timeout | null = null;
 
   constructor() {

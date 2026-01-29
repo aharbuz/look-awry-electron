@@ -221,16 +221,15 @@ export const testIds = {
 - [x] BreakOverlay component
 - [x] PreBreakNotification component
 
-### Phase 4: Playwright E2E Tests 🟡
+### Phase 4: Playwright E2E Tests ✅
 - [x] GT-01: App launch tests (4 tests)
-- [x] GT-02: Timer countdown tests
-- [x] GT-03: Settings window opens
-- [x] GT-04: Preset selection
-- [x] GT-05: Break overlay tests
-- [x] GT-06: Pre-break notification
-- [x] GT-07: Pause/resume tests
-- [ ] Fix window cleanup timeout issues
-- [ ] Verify all tests pass after rebuild
+- [x] GT-02: Timer countdown tests (2 tests)
+- [x] GT-03: Settings window opens (4 tests)
+- [x] GT-04: Preset selection (5 tests)
+- [x] GT-05: Break overlay tests (6 tests)
+- [x] GT-06: Pre-break notification (7 tests)
+- [x] GT-07: Pause/resume tests (4 tests)
+- [x] 32 E2E tests passing
 
 ### Phase 5: Multi-Screen & Polish (TODO)
 - [ ] Overlay on all displays (WindowManager already supports this)
@@ -244,7 +243,7 @@ export const testIds = {
 
 ## Things to Remember
 
-1. **Run tests frequently** - `pnpm test` should always pass (189 tests)
+1. **Run tests frequently** - `pnpm test` should always pass (189 unit tests + 32 E2E tests)
 2. **Type check before commits** - `pnpm typecheck`
 3. **Pre-break warning fires at 60 seconds** - Defined in `BreakTimer.PRE_BREAK_WARNING_THRESHOLD`
 4. **Use `/frontend-design` skill** for UI components to get polished designs

@@ -20,11 +20,11 @@ LookAwry Electron is a rewrite of the macOS LookAwry app using Electron, priorit
 | P1 | Project Setup & Core Library | ✅ Complete | 130 unit tests |
 | P2 | Electron Main Process | ✅ Complete | 59 unit tests |
 | P3 | React UI Components | ✅ Complete | - |
-| P4 | Playwright E2E Tests | 🟡 In Progress | ~25 E2E tests |
+| P4 | Playwright E2E Tests | ✅ Complete | 32 E2E tests |
 | P5 | Multi-Screen & Polish | ⬜ Not Started | - |
 | P6 | Packaging & Distribution | ⬜ Not Started | - |
 
-**Total Tests**: 189
+**Total Tests**: 221 (189 unit + 32 E2E)
 
 ---
 
