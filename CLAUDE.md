@@ -244,6 +244,15 @@ export const testIds = {
 - [x] ZIP output for macOS
 - [ ] GitHub release (user action required)
 
+### Phase 7: UI Polish & Human Testing Fixes ✅
+- [x] Pre-break notification window height increased (100px → 150px)
+- [x] Pre-break notification shows actual countdown (not "Soon")
+- [x] Settings window scrollable when Custom preset selected
+- [x] Confirmation dialog when changing break schedule (Reset Timer / Keep Current / Cancel)
+- [x] Break overlay uses simpleFullscreen (avoids macOS Mission Control animation)
+- [x] Break overlay has 0.5s fade-in CSS animation
+- [x] Test mode bypasses confirmation dialog for E2E tests
+
 ## Things to Remember
 
 1. **Run tests frequently** - `pnpm test` should always pass (193 unit tests + 32 E2E tests)

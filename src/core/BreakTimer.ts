@@ -93,6 +93,18 @@ export class BreakTimer {
   }
 
   /**
+   * Reset timer to start of work period with current settings
+   */
+  resetTimer(): void {
+    this._state.phase = TimerPhase.Working;
+    this._state.remainingSeconds = this._state.workDurationSeconds;
+    this._state.isPaused = false;
+    this._state.isSmartPaused = false;
+    this._state.pausedUntil = null;
+    this.emit({ type: 'tick', state: this.state });
+  }
+
+  /**
    * Called every second by the scheduler (setInterval, etc.)
    */
   tick(): void {

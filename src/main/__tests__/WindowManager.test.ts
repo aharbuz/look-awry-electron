@@ -160,7 +160,8 @@ describe('WindowManager', () => {
       windowManager.showBreakOverlay();
 
       const config = (BrowserWindow as jest.Mock).mock.calls[0][0];
-      expect(config.fullscreen).toBe(true);
+      expect(config.fullscreen).toBe(false);
+      expect(config.simpleFullscreen).toBe(true);
       expect(config.alwaysOnTop).toBe(true);
       expect(config.frame).toBe(false);
       expect(config.transparent).toBe(true);
@@ -226,7 +227,7 @@ describe('WindowManager', () => {
       expect(BrowserWindow).toHaveBeenCalled();
       const config = (BrowserWindow as jest.Mock).mock.calls[0][0];
       expect(config.width).toBe(320);
-      expect(config.height).toBe(100);
+      expect(config.height).toBe(150);
     });
 
     it('should position in top-right corner', () => {

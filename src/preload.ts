@@ -26,6 +26,7 @@ const IpcChannels = {
   SETTINGS_UPDATE_CUSTOM_BREAK: 'settings:update-custom-break',
   SETTINGS_UPDATE_SMART_PAUSE: 'settings:update-smart-pause',
   SETTINGS_UPDATE_LAUNCH_AT_LOGIN: 'settings:update-launch-at-login',
+  SETTINGS_UPDATE_WITH_CONFIRM: 'settings:update-with-confirm',
   WINDOW_CLOSE: 'window:close',
   WINDOW_OPEN_SETTINGS: 'window:open-settings',
 } as const;
@@ -87,6 +88,7 @@ export interface LookAwryAPI {
     updateCustomBreakDuration: (seconds: number) => void;
     updateSmartPause: (enabled: boolean) => void;
     updateLaunchAtLogin: (enabled: boolean) => void;
+    updateWithConfirm: (settings: Partial<Settings>) => Promise<{ applied: boolean; reset?: boolean }>;
   };
 
   // Window controls
@@ -143,6 +145,8 @@ const api: LookAwryAPI = {
       ipcRenderer.send(IpcChannels.SETTINGS_UPDATE_SMART_PAUSE, enabled),
     updateLaunchAtLogin: (enabled: boolean) =>
       ipcRenderer.send(IpcChannels.SETTINGS_UPDATE_LAUNCH_AT_LOGIN, enabled),
+    updateWithConfirm: (settings: Partial<Settings>) =>
+      ipcRenderer.invoke(IpcChannels.SETTINGS_UPDATE_WITH_CONFIRM, settings),
   },
 
   window: {

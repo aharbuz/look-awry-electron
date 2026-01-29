@@ -152,7 +152,9 @@ export class WindowManager {
       maximizable: false,
       closable: false, // User must use button to close
       focusable: true,
-      fullscreen: true,
+      fullscreen: false,
+      simpleFullscreen: true, // Avoids macOS Mission Control animation
+      show: false,
       webPreferences: {
         preload: this.preloadPath,
         contextIsolation: true,
@@ -163,6 +165,10 @@ export class WindowManager {
 
     // Prevent closing via keyboard shortcuts
     overlayWindow.setMenu(null);
+
+    overlayWindow.once('ready-to-show', () => {
+      overlayWindow.show();
+    });
 
     this.loadWindowContent(overlayWindow, 'overlay');
 
@@ -189,7 +195,7 @@ export class WindowManager {
     const { width: screenWidth } = primaryDisplay.workAreaSize;
 
     const windowWidth = 320;
-    const windowHeight = 100;
+    const windowHeight = 150;
     const margin = 20;
 
     this.preBreakWindow = new BrowserWindow({

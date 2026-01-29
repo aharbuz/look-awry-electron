@@ -1,4 +1,4 @@
-import { ipcMain, IpcMainEvent, IpcMainInvokeEvent, BrowserWindow } from 'electron';
+import { ipcMain, IpcMainEvent, IpcMainInvokeEvent, BrowserWindow, dialog } from 'electron';
 import { BreakTimer, BreakTimerEvent, Settings, BreakPreset } from '../core';
 import { WindowManager } from './WindowManager';
 
@@ -26,6 +26,7 @@ export const IpcChannels = {
   SETTINGS_UPDATE_CUSTOM_BREAK: 'settings:update-custom-break',
   SETTINGS_UPDATE_SMART_PAUSE: 'settings:update-smart-pause',
   SETTINGS_UPDATE_LAUNCH_AT_LOGIN: 'settings:update-launch-at-login',
+  SETTINGS_UPDATE_WITH_CONFIRM: 'settings:update-with-confirm',
 
   // Window controls (renderer -> main)
   WINDOW_CLOSE: 'window:close',
@@ -154,6 +155,40 @@ export function registerIpcHandlers(deps: IpcHandlerDependencies): void {
     }
   );
 
+  // Settings update with confirmation dialog
+  ipcMain.handle(
+    IpcChannels.SETTINGS_UPDATE_WITH_CONFIRM,
+    async (_event: IpcMainInvokeEvent, partialSettings: Partial<Settings>) => {
+      // In test mode, skip the dialog and auto-apply with reset
+      if (process.env.NODE_ENV === 'test') {
+        onSettingsChange(partialSettings);
+        timer.resetTimer();
+        return { applied: true, reset: true };
+      }
+
+      const result = await dialog.showMessageBox({
+        type: 'question',
+        buttons: ['Reset Timer', 'Keep Current', 'Cancel'],
+        defaultId: 0,
+        cancelId: 2,
+        title: 'Reset Timer?',
+        message: 'You changed the break schedule.',
+        detail: 'Reset the timer with new settings, or keep your current progress?',
+      });
+
+      if (result.response === 2) {
+        return { applied: false };
+      }
+
+      onSettingsChange(partialSettings);
+      if (result.response === 0) {
+        timer.resetTimer();
+      }
+
+      return { applied: true, reset: result.response === 0 };
+    }
+  );
+
   // Window controls
   ipcMain.on(IpcChannels.WINDOW_CLOSE, (event: IpcMainEvent) => {
     const window = BrowserWindow.fromWebContents(event.sender);
@@ -184,6 +219,7 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeAllListeners(IpcChannels.SETTINGS_UPDATE_CUSTOM_BREAK);
   ipcMain.removeAllListeners(IpcChannels.SETTINGS_UPDATE_SMART_PAUSE);
   ipcMain.removeAllListeners(IpcChannels.SETTINGS_UPDATE_LAUNCH_AT_LOGIN);
+  ipcMain.removeHandler(IpcChannels.SETTINGS_UPDATE_WITH_CONFIRM);
   ipcMain.removeAllListeners(IpcChannels.WINDOW_CLOSE);
   ipcMain.removeAllListeners(IpcChannels.WINDOW_OPEN_SETTINGS);
 }

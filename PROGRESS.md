@@ -22,13 +22,55 @@ LookAwry Electron is a rewrite of the macOS LookAwry app using Electron, priorit
 | P3 | React UI Components | ✅ Complete | - |
 | P4 | Playwright E2E Tests | ✅ Complete | 32 E2E tests |
 | P5 | Multi-Screen & Polish | ✅ Complete | 4 unit tests |
-| P6 | Packaging & Distribution | ⬜ Not Started | - |
+| P6 | Packaging & Distribution | ✅ Complete | - |
+| P7 | UI Polish & Human Testing Fixes | ✅ Complete | - |
 
 **Total Tests**: 225 (193 unit + 32 E2E)
 
 ---
 
 ## Session Log
+
+### Session 6 - 2026-01-29
+
+**Goal**: Phase 7 - UI Polish & Human Testing Fixes
+
+**Issues Identified from Human Testing**:
+1. Pre-break notification too small (100px), shows "Soon" instead of countdown
+2. Settings window can't scroll when Custom preset selected (Options cut off)
+3. No confirmation when changing break timer settings
+4. Break overlay slides desktop away instead of fading in (macOS Mission Control)
+
+**Completed**:
+
+1. ✅ **Pre-break Notification Window Size & Countdown**:
+   - `src/main/WindowManager.ts:192` - Increased height from 100px to 150px
+   - `src/renderer/components/PreBreakNotification/PreBreakNotification.tsx` - Added initial state fetch and tick event listener to show actual countdown instead of "Soon"
+
+2. ✅ **Settings Window Scrolling**:
+   - `src/renderer/components/SettingsWindow/SettingsWindow.css` - Changed `min-height: 100vh` to `min-height: auto`, added `max-height: 100vh` and `overflow-y: auto`
+
+3. ✅ **Settings Change Confirmation Dialog**:
+   - `src/core/BreakTimer.ts` - Added `resetTimer()` method
+   - `src/main/ipc.ts` - Added `SETTINGS_UPDATE_WITH_CONFIRM` IPC channel with native dialog showing "Reset Timer" / "Keep Current" / "Cancel" options
+   - `src/preload.ts` - Added `updateWithConfirm()` method to settings API
+   - `src/renderer/components/SettingsWindow/SettingsWindow.tsx` - Updated preset change and custom duration blur handlers to use confirmation dialog, reverts UI if cancelled
+   - Added test mode bypass (auto-accepts in `NODE_ENV=test`) for E2E tests
+
+4. ✅ **Break Overlay Fade-in Animation**:
+   - `src/main/WindowManager.ts:155-156` - Changed `fullscreen: true` to `fullscreen: false` + `simpleFullscreen: true` to avoid macOS Mission Control animation
+   - Added `show: false` and `ready-to-show` handler for proper initialization
+   - `src/renderer/components/BreakOverlay/BreakOverlay.css` - Added 0.5s fade-in CSS animation
+
+5. ✅ **Test Updates**:
+   - `src/main/__tests__/WindowManager.test.ts` - Updated test expectations for new window configurations
+
+**Verification**:
+- ✅ Unit tests: 193 passing
+- ✅ Type check: Passing
+- ✅ E2E tests: 32 passing
+
+---
 
 ### Session 5 - 2026-01-29
 

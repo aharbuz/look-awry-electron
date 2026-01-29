@@ -7,9 +7,19 @@ export function PreBreakNotification() {
   const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
 
   useEffect(() => {
+    // Fetch initial state to show countdown immediately (not "Soon")
+    window.lookAwry.timer.getState().then((state) => {
+      if (state.remainingSeconds <= 60) {
+        setSecondsRemaining(state.remainingSeconds);
+      }
+    });
+
     const unsubscribe = window.lookAwry.timer.onEvent((event: SerializedTimerEvent) => {
       if (event.type === 'preBreakWarning' && event.secondsRemaining !== undefined) {
         setSecondsRemaining(event.secondsRemaining);
+      } else if (event.type === 'tick' && event.state?.phase === 'preBreakNotification') {
+        // Update countdown on each tick during pre-break phase
+        setSecondsRemaining(event.state.remainingSeconds);
       } else if (event.type === 'breakStarted') {
         // Close the notification when break starts
         window.lookAwry.window.close();

@@ -30,17 +30,36 @@ export function SettingsWindow() {
     );
   }
 
-  const handlePresetChange = (preset: string) => {
-    window.lookAwry.settings.updatePreset(preset);
+  const handlePresetChange = async (preset: string) => {
+    const previousPreset = settings.breakPreset;
+    // Optimistically update UI
     setSettings({ ...settings, breakPreset: preset });
+
+    const result = await window.lookAwry.settings.updateWithConfirm({ breakPreset: preset });
+    if (!result.applied) {
+      // Revert UI if cancelled
+      setSettings({ ...settings, breakPreset: previousPreset });
+    }
   };
 
   const handleCustomWorkChange = (value: string) => {
     setCustomWork(value);
     const minutes = parseInt(value, 10);
     if (!isNaN(minutes) && minutes > 0) {
-      window.lookAwry.settings.updateCustomWorkDuration(minutes);
       setSettings({ ...settings, customWorkDurationMinutes: minutes });
+    }
+  };
+
+  const handleCustomWorkBlur = async () => {
+    const minutes = parseInt(customWork, 10);
+    if (!isNaN(minutes) && minutes > 0 && minutes !== settings.customWorkDurationMinutes) {
+      const previousMinutes = settings.customWorkDurationMinutes;
+      const result = await window.lookAwry.settings.updateWithConfirm({ customWorkDurationMinutes: minutes });
+      if (!result.applied) {
+        // Revert UI if cancelled
+        setCustomWork(previousMinutes.toString());
+        setSettings({ ...settings, customWorkDurationMinutes: previousMinutes });
+      }
     }
   };
 
@@ -48,8 +67,20 @@ export function SettingsWindow() {
     setCustomBreak(value);
     const seconds = parseInt(value, 10);
     if (!isNaN(seconds) && seconds > 0) {
-      window.lookAwry.settings.updateCustomBreakDuration(seconds);
       setSettings({ ...settings, customBreakDurationSeconds: seconds });
+    }
+  };
+
+  const handleCustomBreakBlur = async () => {
+    const seconds = parseInt(customBreak, 10);
+    if (!isNaN(seconds) && seconds > 0 && seconds !== settings.customBreakDurationSeconds) {
+      const previousSeconds = settings.customBreakDurationSeconds;
+      const result = await window.lookAwry.settings.updateWithConfirm({ customBreakDurationSeconds: seconds });
+      if (!result.applied) {
+        // Revert UI if cancelled
+        setCustomBreak(previousSeconds.toString());
+        setSettings({ ...settings, customBreakDurationSeconds: previousSeconds });
+      }
     }
   };
 
@@ -122,6 +153,7 @@ export function SettingsWindow() {
                   max="120"
                   value={customWork}
                   onChange={(e) => handleCustomWorkChange(e.target.value)}
+                  onBlur={handleCustomWorkBlur}
                   data-testid={testIds.customWorkInput}
                 />
                 <span className="unit">minutes</span>
@@ -137,6 +169,7 @@ export function SettingsWindow() {
                   max="600"
                   value={customBreak}
                   onChange={(e) => handleCustomBreakChange(e.target.value)}
+                  onBlur={handleCustomBreakBlur}
                   data-testid={testIds.customBreakInput}
                 />
                 <span className="unit">seconds</span>

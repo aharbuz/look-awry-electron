@@ -67,7 +67,7 @@ pnpm make
 ### Commands
 
 ```bash
-# Run unit tests (189 tests)
+# Run unit tests (193 tests)
 pnpm test
 
 # Run tests in watch mode
@@ -136,7 +136,7 @@ The app uses a layered architecture designed for testability:
 
 The app has comprehensive test coverage:
 
-- **Unit Tests**: 189 Jest tests for core library and main process
+- **Unit Tests**: 193 Jest tests for core library and main process
 - **E2E Tests**: 32 Playwright tests for UI interactions
 
 ```bash
