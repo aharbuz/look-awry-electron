@@ -68,27 +68,30 @@ export class TrayManager {
   // MARK: - Private Methods
 
   private createTrayIcon(): Electron.NativeImage {
-    // Create a simple 16x16 icon
-    // On macOS, this should be a template image (grayscale with transparency)
-    // For now, create a minimal icon - will be replaced with actual icon in Phase 5
-    if (process.platform === 'darwin') {
-      // macOS: Use a template image
-      const iconPath = path.join(__dirname, '../../assets/tray-iconTemplate.png');
+    const iconName =
+      process.platform === 'darwin' ? 'tray-iconTemplate.png' : 'tray-icon.png';
+
+    // Try multiple paths: production (extraResource) and development
+    const possiblePaths = [
+      // Production: assets in Resources/assets folder (extraResource)
+      path.join(process.resourcesPath || '', 'assets', iconName),
+      // Development: relative to compiled code in .vite/build
+      path.join(__dirname, '../../assets', iconName),
+    ];
+
+    for (const iconPath of possiblePaths) {
       try {
-        return nativeImage.createFromPath(iconPath);
+        const icon = nativeImage.createFromPath(iconPath);
+        if (!icon.isEmpty()) {
+          return icon;
+        }
       } catch {
-        // Fallback to empty icon if asset doesn't exist yet
-        return nativeImage.createEmpty();
-      }
-    } else {
-      // Windows/Linux: Use a colored icon
-      const iconPath = path.join(__dirname, '../../assets/tray-icon.png');
-      try {
-        return nativeImage.createFromPath(iconPath);
-      } catch {
-        return nativeImage.createEmpty();
+        // Try next path
       }
     }
+
+    // Fallback to empty icon if no path works
+    return nativeImage.createEmpty();
   }
 
   private updateTitle(state: TimerState): void {

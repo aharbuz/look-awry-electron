@@ -1,6 +1,9 @@
 import { TrayManager, TrayCallbacks } from '../TrayManager';
 import { TimerState, TimerPhase, createTimerState } from '../../core';
 
+// Store original platform
+const originalPlatform = process.platform;
+
 // Mock Electron modules
 jest.mock('electron', () => ({
   Tray: jest.fn().mockImplementation(() => ({
@@ -13,8 +16,8 @@ jest.mock('electron', () => ({
     buildFromTemplate: jest.fn().mockReturnValue({}),
   },
   nativeImage: {
-    createFromPath: jest.fn().mockReturnValue({}),
-    createEmpty: jest.fn().mockReturnValue({}),
+    createFromPath: jest.fn().mockReturnValue({ isEmpty: () => false }),
+    createEmpty: jest.fn().mockReturnValue({ isEmpty: () => true }),
   },
   app: {},
 }));
@@ -193,6 +196,78 @@ describe('TrayManager', () => {
       trayManager.updateState(state);
 
       expect(mockTray.setTitle).toHaveBeenCalledWith('59:59');
+    });
+  });
+
+  describe('icon loading', () => {
+    afterEach(() => {
+      // Restore original platform
+      Object.defineProperty(process, 'platform', {
+        value: originalPlatform,
+      });
+    });
+
+    it('should use template icon path on macOS', () => {
+      Object.defineProperty(process, 'platform', {
+        value: 'darwin',
+      });
+
+      const { nativeImage } = require('electron');
+      (nativeImage.createFromPath as jest.Mock).mockClear();
+      (nativeImage.createFromPath as jest.Mock).mockReturnValue({ isEmpty: () => false });
+
+      const manager = new TrayManager(callbacks);
+      manager.init();
+
+      // Should try to load the template icon for macOS (one of the paths should contain it)
+      const calls = (nativeImage.createFromPath as jest.Mock).mock.calls;
+      const hasTemplateIcon = calls.some((call: string[]) =>
+        call[0].includes('tray-iconTemplate.png')
+      );
+      expect(hasTemplateIcon).toBe(true);
+    });
+
+    it('should use colored icon path on Windows/Linux', () => {
+      Object.defineProperty(process, 'platform', {
+        value: 'win32',
+      });
+
+      const { nativeImage } = require('electron');
+      (nativeImage.createFromPath as jest.Mock).mockClear();
+      (nativeImage.createFromPath as jest.Mock).mockReturnValue({ isEmpty: () => false });
+
+      const manager = new TrayManager(callbacks);
+      manager.init();
+
+      // Should try to load the colored icon for Windows (not template)
+      const calls = (nativeImage.createFromPath as jest.Mock).mock.calls;
+      const hasTrayIcon = calls.some(
+        (call: string[]) => call[0].includes('tray-icon.png') && !call[0].includes('Template')
+      );
+      expect(hasTrayIcon).toBe(true);
+    });
+
+    it('should fallback to empty icon when icon file does not exist', () => {
+      const { nativeImage } = require('electron');
+      // Return empty image from all paths
+      (nativeImage.createFromPath as jest.Mock).mockReturnValue({ isEmpty: () => true });
+
+      const manager = new TrayManager(callbacks);
+      manager.init();
+
+      expect(nativeImage.createEmpty).toHaveBeenCalled();
+    });
+
+    it('should fallback to empty icon when createFromPath throws', () => {
+      const { nativeImage } = require('electron');
+      (nativeImage.createFromPath as jest.Mock).mockImplementation(() => {
+        throw new Error('File not found');
+      });
+
+      const manager = new TrayManager(callbacks);
+      manager.init();
+
+      expect(nativeImage.createEmpty).toHaveBeenCalled();
     });
   });
 });

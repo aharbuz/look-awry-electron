@@ -21,14 +21,76 @@ LookAwry Electron is a rewrite of the macOS LookAwry app using Electron, priorit
 | P2 | Electron Main Process | ✅ Complete | 59 unit tests |
 | P3 | React UI Components | ✅ Complete | - |
 | P4 | Playwright E2E Tests | ✅ Complete | 32 E2E tests |
-| P5 | Multi-Screen & Polish | ⬜ Not Started | - |
+| P5 | Multi-Screen & Polish | ✅ Complete | 4 unit tests |
 | P6 | Packaging & Distribution | ⬜ Not Started | - |
 
-**Total Tests**: 221 (189 unit + 32 E2E)
+**Total Tests**: 225 (193 unit + 32 E2E)
 
 ---
 
 ## Session Log
+
+### Session 5 - 2026-01-29
+
+**Goal**: Complete Phase 5 - Multi-Screen & Polish (App Icon)
+
+**Analysis**:
+- Multi-screen overlays: Already implemented in WindowManager
+- Launch at login: Already implemented (Settings, IPC, UI toggle all complete)
+- **Only app icon needed implementation**
+
+**Completed**:
+1. ✅ Created icon generation script (`scripts/generate-icons.ts`):
+   - Uses Lucide `eye` icon (MIT licensed) as base
+   - Generates SVG → PNG using `sharp`
+   - Converts PNG to `.icns` and `.ico` using `png2icons`
+   - Creates all required icon sizes and formats
+
+2. ✅ Generated icons in `assets/`:
+   - `icon.png` (1024x1024) - Master app icon
+   - `icon.icns` - macOS app icon
+   - `icon.ico` - Windows app icon
+   - `tray-icon.png` (32x32) - Windows/Linux tray icon
+   - `tray-icon@2x.png` (64x64) - High-DPI tray icon
+   - `tray-iconTemplate.png` (32x32) - macOS tray (grayscale template)
+   - `tray-iconTemplate@2x.png` (64x64) - High-DPI macOS tray
+
+3. ✅ Updated `forge.config.ts`:
+   - Added `icon: './assets/icon'` to packagerConfig
+   - Added `name: 'LookAwry'` to packagerConfig
+   - Added `extraResource: ['./assets']` to bundle tray icons
+
+4. ✅ Updated `package.json`:
+   - Changed `productName` to "LookAwry"
+   - Added `generate-icons` script
+   - Added devDependencies: `sharp`, `png2icons`, `ts-node`
+   - Added `sharp` to `pnpm.onlyBuiltDependencies`
+
+5. ✅ Updated `TrayManager.ts` for production:
+   - Fixed icon path resolution for both development and packaged app
+   - Tries `process.resourcesPath/assets/` (production) first
+   - Falls back to `__dirname/../../assets/` (development)
+   - Uses `icon.isEmpty()` check instead of try/catch
+
+6. ✅ Added 4 unit tests for icon loading:
+   - Test template icon path on macOS
+   - Test colored icon path on Windows/Linux
+   - Test fallback when icon is empty
+   - Test fallback when createFromPath throws
+
+**Verification**:
+- ✅ Unit tests: 193 passing (4 new icon tests)
+- ✅ Type check: Passing
+- ✅ E2E tests: 32 passing
+- ✅ Icon files generated and bundled in packaged app
+- ✅ App icon replaced default Electron icon (verified via SHA)
+
+**Dependencies Added**:
+- `sharp@0.33.5` - SVG to PNG conversion
+- `png2icons@2.0.1` - PNG to .icns/.ico conversion
+- `ts-node@10.9.2` - Run TypeScript scripts
+
+---
 
 ### Session 4 - 2026-01-29
 
@@ -319,30 +381,28 @@ e2e/                         # Playwright E2E Tests - IN PROGRESS
 | TimeSource | 8 |
 | Settings | 18 |
 | BreakTimer | 69 |
-| TrayManager | 16 |
+| TrayManager | 20 |
 | WindowManager | 25 |
 | ElectronStorage | 12 |
 | IPC Channels | 6 |
-| **Total** | **189** |
+| **Total Unit** | **193** |
+| **E2E Tests** | **32** |
+| **Grand Total** | **225** |
 
 ---
 
-## Next Steps (Phase 4: Playwright E2E Tests - Remaining)
+## Next Steps (Phase 6: Packaging & Distribution)
 
-1. ✅ Install Playwright and configure for Electron
-2. ✅ Implement GT-01: App launch tests
-3. ✅ Implement GT-02: Timer countdown test
-4. ✅ Implement GT-03: Settings window opens test
-5. ✅ Implement GT-04: Preset selection test
-6. ✅ Implement GT-05: Break overlay tests
-7. ✅ Implement GT-06: Pre-break notification test
-8. ✅ Implement GT-07: Pause/resume test
+1. [ ] Create DMG output for macOS distribution
+2. [ ] Add code signing for macOS (if needed)
+3. [ ] Update README.md with installation instructions
+4. [ ] Create GitHub release workflow
+5. [ ] Test on multiple platforms (macOS, Windows, Linux)
 
-**Remaining Work**:
-- [ ] Fix window cleanup timeout in afterEach hooks
-- [ ] Rebuild app and verify all E2E tests pass
-- [ ] Add tray icon visibility test (requires platform-specific handling)
+**Optional Enhancements**:
+- [ ] Add tray icon visibility E2E test (requires platform-specific handling)
 - [ ] Consider adding visual regression tests
+- [ ] Add auto-update support
 
 ---
 

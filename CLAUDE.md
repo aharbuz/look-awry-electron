@@ -213,7 +213,7 @@ export const testIds = {
 - [x] WindowManager for settings/overlay/pre-break
 - [x] IPC handlers with context bridge
 - [x] ElectronStorage for persistent settings
-- [x] 59 unit tests
+- [x] 63 unit tests (including 4 icon loading tests)
 
 ### Phase 3: React UI Components ✅
 - [x] TrayPopup component
@@ -231,10 +231,12 @@ export const testIds = {
 - [x] GT-07: Pause/resume tests (4 tests)
 - [x] 32 E2E tests passing
 
-### Phase 5: Multi-Screen & Polish (TODO)
-- [ ] Overlay on all displays (WindowManager already supports this)
-- [ ] App icon
-- [ ] Launch at login (settings support already added)
+### Phase 5: Multi-Screen & Polish ✅
+- [x] Overlay on all displays (WindowManager already supports this)
+- [x] App icon (eye icon using Lucide)
+- [x] Launch at login (settings support already added)
+- [x] Icon generation script (`scripts/generate-icons.ts`)
+- [x] 4 unit tests for icon loading
 
 ### Phase 6: Packaging (TODO)
 - [ ] DMG output
