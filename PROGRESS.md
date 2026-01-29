@@ -31,6 +31,25 @@ LookAwry Electron is a rewrite of the macOS LookAwry app using Electron, priorit
 
 ## Session Log
 
+### Session 7 - 2026-01-29
+
+**Goal**: Investigate headless/hidden E2E test execution
+
+**Problem**: E2E tests interrupt developer workflow by opening visible windows (especially the fullscreen break overlay).
+
+**Attempted Solution**: Added `LOOKAWRY_HIDDEN_TESTS=1` environment variable to position windows off-screen at `x: -10000, y: -10000`.
+
+**Result**: Did not work. The break overlay uses `simpleFullscreen: true` and `alwaysOnTop: true`, which override position settings and still display visibly on macOS.
+
+**Alternative approaches considered but not implemented**:
+- Window opacity set to 0 (would need more testing)
+- Running in separate macOS desktop/Space (manual workaround)
+- CI-only E2E tests via GitHub Actions (slower feedback loop)
+
+**Decision**: Parked for now. E2E tests should be run when stepping away or in CI.
+
+---
+
 ### Session 6 - 2026-01-29
 
 **Goal**: Phase 7 - UI Polish & Human Testing Fixes
@@ -433,18 +452,18 @@ e2e/                         # Playwright E2E Tests - IN PROGRESS
 
 ---
 
-## Next Steps (Phase 6: Packaging & Distribution)
+## Known Limitations
 
-1. [ ] Create DMG output for macOS distribution
-2. [ ] Add code signing for macOS (if needed)
-3. [ ] Update README.md with installation instructions
-4. [ ] Create GitHub release workflow
-5. [ ] Test on multiple platforms (macOS, Windows, Linux)
+- **E2E tests are not headless**: Electron doesn't support true headless mode. The break overlay's `simpleFullscreen` and `alwaysOnTop` settings override any attempts to hide windows. Run E2E tests when stepping away or use CI.
 
-**Optional Enhancements**:
+## Future Enhancements
+
 - [ ] Add tray icon visibility E2E test (requires platform-specific handling)
 - [ ] Consider adding visual regression tests
 - [ ] Add auto-update support
+- [ ] Code signing for macOS distribution
+- [ ] GitHub release workflow
+- [ ] Cross-platform testing (Windows, Linux)
 
 ---
 
