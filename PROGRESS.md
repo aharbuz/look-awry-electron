@@ -19,8 +19,8 @@ LookAwry Electron is a rewrite of the macOS LookAwry app using Electron, priorit
 |-------|-------------|--------|-------|
 | P1 | Project Setup & Core Library | ✅ Complete | 130 unit tests |
 | P2 | Electron Main Process | ✅ Complete | 59 unit tests |
-| P3 | React UI Components | ⬜ Not Started | - |
-| P4 | Playwright E2E Tests | ⬜ Not Started | GT-01 to GT-07 |
+| P3 | React UI Components | ✅ Complete | - |
+| P4 | Playwright E2E Tests | 🟡 In Progress | ~25 E2E tests |
 | P5 | Multi-Screen & Polish | ⬜ Not Started | - |
 | P6 | Packaging & Distribution | ⬜ Not Started | - |
 
@@ -29,6 +29,133 @@ LookAwry Electron is a rewrite of the macOS LookAwry app using Electron, priorit
 ---
 
 ## Session Log
+
+### Session 4 - 2026-01-29
+
+**Goal**: Phase 4 - Playwright E2E Tests
+
+**Completed**:
+1. ✅ Installed Playwright and @playwright/test:
+   - Added to devDependencies
+   - Created `playwright.config.ts` for Electron testing
+
+2. ✅ Created E2E test infrastructure (`e2e/`):
+   - `electron-app.ts` - Test fixtures, helpers, and TestApi class
+   - Proper Electron app launch with `NODE_ENV=test`
+   - Global `lookAwryApp` exposure for test control
+
+3. ✅ Added test API to main process:
+   - `src/main/testApi.ts` - IPC handlers for E2E test control
+   - Registered in `main.ts` when `NODE_ENV=test`
+   - Exposed `lookAwryApp` globally for Playwright access
+
+4. ✅ Created E2E test files:
+   - `e2e/app-launch.e2e.ts` - GT-01: App launch tests (4 tests)
+   - `e2e/timer.e2e.ts` - GT-02, GT-07: Timer & pause/resume tests (7 tests)
+   - `e2e/settings-window.e2e.ts` - GT-03, GT-04: Settings & presets (9 tests)
+   - `e2e/break-overlay.e2e.ts` - GT-05: Break overlay tests (6 tests)
+   - `e2e/pre-break-notification.e2e.ts` - GT-06: Pre-break tests (7 tests)
+
+5. ✅ Fixed BreakOverlay component:
+   - Changed phase check from `'onBreak'` to `'inBreak'` (matching TimerPhase enum)
+
+6. ✅ Added npm scripts:
+   - `pnpm build` - Package app with electron-forge
+   - `pnpm test:e2e` - Build and run Playwright tests
+   - `pnpm test:e2e:headed` - Run with visible browser
+
+7. ✅ Configured Playwright MCP server:
+   - Installed `@playwright/mcp` globally
+   - Added `.mcp.json` for project-level MCP configuration
+
+**Key Learnings**:
+- Playwright `evaluate()` first arg is Electron module, second is custom arg
+- Fullscreen overlay windows need explicit cleanup in afterEach
+- Timer phase is `'inBreak'` not `'onBreak'` (enum value mismatch)
+
+**Test Status**:
+- App launch tests: ✅ Passing
+- Timer tests: 🟡 Mostly passing (cleanup timeout issue)
+- Settings tests: ✅ Passing
+- Break overlay tests: 🟡 Need rebuild after component fix
+- Pre-break tests: 🟡 Need rebuild after component fix
+
+**Dependencies Added**:
+- `playwright@1.58.0` - Browser automation
+- `@playwright/test@1.58.0` - Test runner
+- `@playwright/mcp` (global) - MCP server for interactive browser control
+
+---
+
+### Session 3 - 2026-01-28
+
+**Goal**: Complete Phase 3 - React UI Components
+
+**Completed**:
+1. ✅ Installed React 19 and dependencies:
+   - `react`, `react-dom` as dependencies
+   - `@types/react`, `@types/react-dom`, `@vitejs/plugin-react-swc` as devDependencies
+
+2. ✅ Configured Vite for React:
+   - Updated `vite.renderer.config.mts` with React SWC plugin
+   - Added `jsx: "react-jsx"` to tsconfig.json
+   - Fixed ESM compatibility with `.mts` extension
+
+3. ✅ Created `src/renderer/testIds.ts`:
+   - Centralized test IDs for all UI components
+   - Supports TrayPopup, SettingsWindow, BreakOverlay, PreBreakNotification
+
+4. ✅ Created TrayPopup component (`src/renderer/components/TrayPopup/`):
+   - Timer display with MM:SS countdown
+   - Phase indicator (Working, On Break, Paused)
+   - Pause/Resume controls
+   - Take Break Now / Skip Break buttons
+   - Settings button
+   - All elements have data-testid attributes
+
+5. ✅ Created SettingsWindow component (`src/renderer/components/SettingsWindow/`):
+   - Preset picker (20-20-20, Pomodoro, Custom)
+   - Custom work/break duration inputs (shown when Custom selected)
+   - Smart Pause toggle
+   - Launch at Login toggle
+   - Close button
+
+6. ✅ Created BreakOverlay component (`src/renderer/components/BreakOverlay/`):
+   - Full-screen overlay with gradient background
+   - Large countdown display
+   - Random break message (eye exercises, stretching tips)
+   - End Break Early button
+
+7. ✅ Created PreBreakNotification component (`src/renderer/components/PreBreakNotification/`):
+   - Compact notification design
+   - "Break Coming Up" countdown
+   - Take Break Now / Skip buttons
+
+8. ✅ Created App router (`src/renderer/App.tsx`):
+   - Hash-based routing (#/settings, #/overlay, #/prebreak)
+   - Renders correct component based on URL
+
+9. ✅ Created global styles (`src/renderer/styles/global.css`):
+   - CSS custom properties for theming
+   - Dark theme by default
+   - Reset styles, scrollbar styling
+   - Window drag region support
+
+10. ✅ Updated index.html:
+    - Added Content-Security-Policy meta tag
+    - React root element
+
+11. ✅ Fixed pnpm/electron-forge compatibility:
+    - Created `.npmrc` with `node-linker=hoisted`
+
+**Dependencies Added**:
+- `react@19.2.4` - UI library
+- `react-dom@19.2.4` - React DOM renderer
+- `@types/react@19.2.10` - TypeScript types
+- `@types/react-dom@19.2.3` - TypeScript types
+- `@vitejs/plugin-react-swc@4.2.2` - Vite React plugin with SWC
+
+---
 
 ### Session 2 - 2025-01-28
 
@@ -122,6 +249,15 @@ pnpm typecheck
 # Start Electron app
 pnpm start
 
+# Build app (for E2E tests)
+pnpm build
+
+# Run E2E tests
+pnpm test:e2e
+
+# Run E2E tests with visible browser
+pnpm test:e2e:headed
+
 # Build for distribution
 pnpm make
 ```
@@ -146,16 +282,30 @@ src/
 │   ├── WindowManager.ts     # Window factory
 │   ├── ElectronStorage.ts   # Persistent storage adapter
 │   ├── ipc.ts               # IPC channel handlers
+│   ├── testApi.ts           # E2E test API (NODE_ENV=test only)
 │   └── __tests__/           # Jest unit tests (59 tests)
 ├── main.ts                  # App entry point & orchestration
 ├── preload.ts               # Context bridge (window.lookAwry API)
-└── renderer/                # React UI - TODO
-    ├── components/
-    │   ├── TrayPopup/
-    │   ├── SettingsWindow/
-    │   ├── BreakOverlay/
-    │   └── PreBreakNotification/
-    └── testIds.ts           # Centralized data-testid
+├── renderer.tsx             # React entry point
+└── renderer/                # React UI - COMPLETE
+    ├── App.tsx              # Hash-based router
+    ├── index.ts             # Module exports
+    ├── testIds.ts           # Centralized data-testid
+    ├── styles/
+    │   └── global.css       # Theme & reset styles
+    └── components/
+        ├── TrayPopup/       # Timer display & controls
+        ├── SettingsWindow/  # Settings UI
+        ├── BreakOverlay/    # Full-screen break
+        └── PreBreakNotification/  # Pre-break warning
+
+e2e/                         # Playwright E2E Tests - IN PROGRESS
+├── electron-app.ts          # Test fixtures & TestApi class
+├── app-launch.e2e.ts        # GT-01: App launch tests
+├── timer.e2e.ts             # GT-02, GT-07: Timer & pause/resume
+├── settings-window.e2e.ts   # GT-03, GT-04: Settings & presets
+├── break-overlay.e2e.ts     # GT-05: Break overlay tests
+└── pre-break-notification.e2e.ts  # GT-06: Pre-break tests
 ```
 
 ---
@@ -177,15 +327,22 @@ src/
 
 ---
 
-## Next Steps (Phase 3: React UI Components)
+## Next Steps (Phase 4: Playwright E2E Tests - Remaining)
 
-1. Set up React in renderer process
-2. Create TrayPopup component
-3. Create SettingsWindow component
-4. Create BreakOverlay component
-5. Create PreBreakNotification component
-6. Add data-testid attributes for Playwright
-7. Wire up components to window.lookAwry API
+1. ✅ Install Playwright and configure for Electron
+2. ✅ Implement GT-01: App launch tests
+3. ✅ Implement GT-02: Timer countdown test
+4. ✅ Implement GT-03: Settings window opens test
+5. ✅ Implement GT-04: Preset selection test
+6. ✅ Implement GT-05: Break overlay tests
+7. ✅ Implement GT-06: Pre-break notification test
+8. ✅ Implement GT-07: Pause/resume test
+
+**Remaining Work**:
+- [ ] Fix window cleanup timeout in afterEach hooks
+- [ ] Rebuild app and verify all E2E tests pass
+- [ ] Add tray icon visibility test (requires platform-specific handling)
+- [ ] Consider adding visual regression tests
 
 ---
 

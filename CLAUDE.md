@@ -22,6 +22,15 @@ pnpm typecheck
 # Start Electron app
 pnpm start
 
+# Build app (for E2E tests)
+pnpm build
+
+# Run E2E tests
+pnpm test:e2e
+
+# Run E2E tests with visible browser
+pnpm test:e2e:headed
+
 # Build for distribution
 pnpm make
 ```
@@ -42,11 +51,25 @@ src/
 │   ├── WindowManager.ts     # Window factory (settings, overlay, pre-break)
 │   ├── ElectronStorage.ts   # Persistent storage using electron-store
 │   ├── ipc.ts               # IPC channel definitions and handlers
+│   ├── testApi.ts           # E2E test API (NODE_ENV=test only)
 │   ├── index.ts             # Module exports
 │   └── __tests__/           # Jest unit tests (59 tests)
 ├── main.ts                  # App entry point & LookAwryApp orchestrator
 ├── preload.ts               # Context bridge (window.lookAwry API)
-└── renderer/                # React UI (TODO)
+├── renderer.tsx             # React entry point
+└── renderer/                # React UI
+    ├── App.tsx              # Hash-based router
+    ├── testIds.ts           # Centralized data-testid
+    ├── styles/global.css    # Theme & reset styles
+    └── components/          # TrayPopup, SettingsWindow, BreakOverlay, PreBreakNotification
+
+e2e/                         # Playwright E2E tests
+├── electron-app.ts          # Test fixtures & TestApi class
+├── app-launch.e2e.ts        # GT-01: App launch tests
+├── timer.e2e.ts             # GT-02, GT-07: Timer & pause/resume
+├── settings-window.e2e.ts   # GT-03, GT-04: Settings & presets
+├── break-overlay.e2e.ts     # GT-05: Break overlay tests
+└── pre-break-notification.e2e.ts  # GT-06: Pre-break tests
 ```
 
 ## Key Design Decisions
@@ -125,6 +148,34 @@ const settings = await window.lookAwry.settings.get();
 window.lookAwry.settings.updatePreset('pomodoro');
 ```
 
+### E2E Testing with Playwright
+```typescript
+// Use electronApp.evaluate() to access main process
+// IMPORTANT: First arg is Electron module, second is your custom arg
+await electronApp.evaluate(({ BrowserWindow }, myArg) => {
+  // Access Electron APIs and global lookAwryApp
+  const app = (global as any).lookAwryApp;
+  app?.timer?.simulateTicks(myArg);
+}, 5);
+
+// Get timer state
+const state = await electronApp.evaluate(() => {
+  const app = (global as any).lookAwryApp;
+  return app?.timer?.state;
+});
+
+// Fast-forward to break for testing
+await electronApp.evaluate(() => {
+  const app = (global as any).lookAwryApp;
+  app?.timer?.fastForwardToBreak();
+});
+
+// Clean up windows in afterEach to avoid timeout
+await electronApp.evaluate(({ BrowserWindow }) => {
+  BrowserWindow.getAllWindows().forEach((win) => win.destroy());
+});
+```
+
 ## Test IDs Convention
 
 All UI components MUST use `data-testid` attributes:
@@ -164,20 +215,22 @@ export const testIds = {
 - [x] ElectronStorage for persistent settings
 - [x] 59 unit tests
 
-### Phase 3: React UI Components (TODO)
-- [ ] TrayPopup component
-- [ ] SettingsWindow component
-- [ ] BreakOverlay component
-- [ ] PreBreakNotification component
+### Phase 3: React UI Components ✅
+- [x] TrayPopup component
+- [x] SettingsWindow component
+- [x] BreakOverlay component
+- [x] PreBreakNotification component
 
-### Phase 4: Playwright E2E Tests (TODO)
-- [ ] GT-01: Tray icon visible
-- [ ] GT-02: Timer countdown
-- [ ] GT-03: Settings window opens
-- [ ] GT-04: Preset selection
-- [ ] GT-05: Break overlay triggers
-- [ ] GT-06: Pre-break notification
-- [ ] GT-07: Pause/resume
+### Phase 4: Playwright E2E Tests 🟡
+- [x] GT-01: App launch tests (4 tests)
+- [x] GT-02: Timer countdown tests
+- [x] GT-03: Settings window opens
+- [x] GT-04: Preset selection
+- [x] GT-05: Break overlay tests
+- [x] GT-06: Pre-break notification
+- [x] GT-07: Pause/resume tests
+- [ ] Fix window cleanup timeout issues
+- [ ] Verify all tests pass after rebuild
 
 ### Phase 5: Multi-Screen & Polish (TODO)
 - [ ] Overlay on all displays (WindowManager already supports this)
@@ -197,6 +250,9 @@ export const testIds = {
 4. **Use `/frontend-design` skill** for UI components to get polished designs
 5. **Package manager is pnpm** - Not npm or yarn
 6. **Context bridge is secure** - Renderer only has access to `window.lookAwry` API
+7. **TimerPhase enum values** - Use `'inBreak'` not `'onBreak'` (see `src/core/TimerState.ts`)
+8. **E2E tests require build first** - Run `pnpm build` before `pnpm test:e2e`
+9. **Playwright evaluate()** - First arg is Electron module, second is your custom arg
 
 ## File Locations
 
@@ -205,8 +261,12 @@ export const testIds = {
 | `PROGRESS.md` | Session log and phase status |
 | `CLAUDE.md` | This file - Claude instructions |
 | `jest.config.js` | Jest configuration |
+| `playwright.config.ts` | Playwright E2E configuration |
 | `tsconfig.json` | TypeScript configuration |
 | `forge.config.ts` | Electron Forge configuration |
+| `.mcp.json` | MCP server configuration (Playwright) |
 | `src/main.ts` | App entry point |
 | `src/preload.ts` | Context bridge |
 | `src/main/ipc.ts` | IPC channel definitions |
+| `src/main/testApi.ts` | E2E test API (test mode only) |
+| `e2e/electron-app.ts` | Playwright test fixtures |

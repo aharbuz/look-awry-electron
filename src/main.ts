@@ -23,6 +23,7 @@ import {
   registerIpcHandlers,
   IpcChannels,
 } from './main/index';
+import { registerTestApi } from './main/testApi';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -87,6 +88,28 @@ class LookAwryApp {
 
     // Update tray with initial state
     this.trayManager.updateState(this.timer.state);
+
+    // Register test API (only active in test mode)
+    registerTestApi({
+      openSettings: () => this.windowManager?.showSettingsWindow(),
+      closeSettings: () => this.windowManager?.closeSettingsWindow(),
+      openBreakOverlay: () => this.windowManager?.showBreakOverlay(),
+      closeBreakOverlay: () => this.windowManager?.closeBreakOverlay(),
+      openPreBreakNotification: () => this.windowManager?.showPreBreakNotification(),
+      closePreBreakNotification: () => this.windowManager?.closePreBreakNotification(),
+      pauseTimer: () => this.timer.pause(),
+      resumeTimer: () => this.timer.resume(),
+      takeBreakNow: () => this.timer.startBreakNow(),
+      skipBreak: () => this.timer.skipBreak(),
+      endBreakEarly: () => this.timer.endBreakEarly(),
+      getTimerState: () => this.timer.state,
+      advanceTimer: (seconds: number) => {
+        // Advance timer by simulating ticks
+        for (let i = 0; i < seconds; i++) {
+          this.timer.tick();
+        }
+      },
+    });
 
     // Start the tick interval (1 second)
     this.startTicking();
@@ -195,13 +218,23 @@ class LookAwryApp {
   }
 }
 
-// Application instance
+// Application instance - exposed globally for E2E tests
 let lookAwryApp: LookAwryApp | null = null;
+
+// Expose to global for E2E testing
+if (process.env.NODE_ENV === 'test') {
+  (global as unknown as { lookAwryApp: LookAwryApp | null }).lookAwryApp = null;
+}
 
 // This method will be called when Electron has finished initialization
 app.on('ready', async () => {
   lookAwryApp = new LookAwryApp();
   await lookAwryApp.init();
+
+  // Update global reference for E2E tests
+  if (process.env.NODE_ENV === 'test') {
+    (global as unknown as { lookAwryApp: LookAwryApp }).lookAwryApp = lookAwryApp;
+  }
 });
 
 // Quit when all windows are closed, except on macOS
