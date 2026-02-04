@@ -269,7 +269,7 @@ export const testIds = {
 
 | File | Purpose |
 |------|---------|
-| `PROGRESS.md` | Session log and phase status |
+| `AGENTS/PROGRESS.md` | Session log and phase status |
 | `CLAUDE.md` | This file - Claude instructions |
 | `jest.config.js` | Jest configuration |
 | `playwright.config.ts` | Playwright E2E configuration |
@@ -281,3 +281,13 @@ export const testIds = {
 | `src/main/ipc.ts` | IPC channel definitions |
 | `src/main/testApi.ts` | E2E test API (test mode only) |
 | `e2e/electron-app.ts` | Playwright test fixtures |
+
+## Session Artifacts
+
+Session documentation is stored in `AGENTS/`:
+```
+AGENTS/
+├── convos/          # Exported conversations
+├── plans/           # Ad-hoc planning docs
+└── PROGRESS.md      # Running log of session work
+```
