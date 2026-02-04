@@ -31,6 +31,54 @@ LookAwry Electron is a rewrite of the macOS LookAwry app using Electron, priorit
 
 ## Session Log
 
+### Session 8 - 2026-02-04
+
+**Goal**: Add Storybook for component development and visual testing
+
+**Completed**:
+1. ✅ Installed Storybook 8 with aligned addon versions:
+   - `storybook@8.6.15`
+   - `@storybook/react-vite@8.6.15`
+   - `@storybook/addon-essentials@8.6.14`
+   - `@storybook/addon-interactions@8.6.14`
+   - `@storybook/addon-a11y@8.6.15`
+   - `@storybook/test@8.6.15`
+   - `@storybook/test-runner@0.24.2`
+
+2. ✅ Created Storybook configuration:
+   - `.storybook/main.ts` - Stories pattern, addons, framework config
+   - `.storybook/preview.ts` - Global CSS import, mock API setup, dark background
+
+3. ✅ Created mock LookAwry API (`src/storybook/mocks/lookAwryMock.ts`):
+   - Full mock of `window.lookAwry` API
+   - Timer controls: pause, resume, takeBreakNow, skipBreak, endBreakEarly
+   - Settings: get, update, updatePreset, updateWithConfirm, etc.
+   - Window controls: close, openSettings
+   - Helper functions: `setMockTimerState()`, `setMockSettings()`, `emitMockEvent()`, `resetMocks()`
+
+4. ✅ Created stories for all 4 components:
+   - `TrayPopup.stories.tsx`: Working, Paused, SmartPaused, OnBreak, Loading + interaction tests
+   - `SettingsWindow.stories.tsx`: All presets, toggle states + interaction tests
+   - `BreakOverlay.stories.tsx`: BreakStart, Midway, LongBreak, AlmostDone, NotInBreak + EndBreakEarly test
+   - `PreBreakNotification.stories.tsx`: 60s, 30s, 10s countdowns + TakeBreakNow, Skip tests
+
+5. ✅ Added npm scripts:
+   - `pnpm storybook` - Start dev server on localhost:6006
+   - `pnpm build-storybook` - Build static Storybook site
+   - `pnpm test-storybook` - Run interaction tests
+
+6. ✅ Updated `tsconfig.json` to include `.storybook` directory
+
+7. ✅ Updated `.gitignore` to exclude `storybook-static/`
+
+**Verification**:
+- ✅ TypeScript: Passing
+- ✅ Unit tests: 193 passing
+- ✅ Storybook: Starts successfully on localhost:6006
+- ✅ Build Storybook: Compiles without errors
+
+---
+
 ### Session 7 - 2026-01-29
 
 **Goal**: Investigate headless/hidden E2E test execution
@@ -383,6 +431,15 @@ pnpm test:e2e:headed
 
 # Build for distribution
 pnpm make
+
+# Start Storybook (component development)
+pnpm storybook
+
+# Build Storybook static site
+pnpm build-storybook
+
+# Run Storybook interaction tests
+pnpm test-storybook
 ```
 
 ---
@@ -410,17 +467,24 @@ src/
 ├── main.ts                  # App entry point & orchestration
 ├── preload.ts               # Context bridge (window.lookAwry API)
 ├── renderer.tsx             # React entry point
-└── renderer/                # React UI - COMPLETE
-    ├── App.tsx              # Hash-based router
-    ├── index.ts             # Module exports
-    ├── testIds.ts           # Centralized data-testid
-    ├── styles/
-    │   └── global.css       # Theme & reset styles
-    └── components/
-        ├── TrayPopup/       # Timer display & controls
-        ├── SettingsWindow/  # Settings UI
-        ├── BreakOverlay/    # Full-screen break
-        └── PreBreakNotification/  # Pre-break warning
+├── renderer/                # React UI - COMPLETE
+│   ├── App.tsx              # Hash-based router
+│   ├── index.ts             # Module exports
+│   ├── testIds.ts           # Centralized data-testid
+│   ├── styles/
+│   │   └── global.css       # Theme & reset styles
+│   └── components/
+│       ├── TrayPopup/       # Timer display & controls (+ *.stories.tsx)
+│       ├── SettingsWindow/  # Settings UI (+ *.stories.tsx)
+│       ├── BreakOverlay/    # Full-screen break (+ *.stories.tsx)
+│       └── PreBreakNotification/  # Pre-break warning (+ *.stories.tsx)
+└── storybook/               # Storybook mocks - COMPLETE
+    └── mocks/
+        └── lookAwryMock.ts  # Mock window.lookAwry API
+
+.storybook/                  # Storybook Config - COMPLETE
+├── main.ts                  # Stories config, addons
+└── preview.ts               # Global decorators, parameters
 
 e2e/                         # Playwright E2E Tests - IN PROGRESS
 ├── electron-app.ts          # Test fixtures & TestApi class
