@@ -91,3 +91,6 @@ typings/
 # Electron-Forge
 out/
 test-results/
+
+# Storybook
+storybook-static/
