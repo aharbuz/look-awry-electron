@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { expect, fn, userEvent, within } from '@storybook/test';
+import { expect, userEvent, within } from '@storybook/test';
 import { TrayPopup } from './TrayPopup';
 import {
   setMockTimerState,
@@ -7,12 +7,50 @@ import {
 } from '../../../storybook/mocks/lookAwryMock';
 import { testIds } from '../../testIds';
 
-const meta: Meta<typeof TrayPopup> = {
+interface TrayPopupArgs {
+  phase: string;
+  remainingSeconds: number;
+  isPaused: boolean;
+  isSmartPaused: boolean;
+}
+
+const meta: Meta<TrayPopupArgs> = {
   title: 'Components/TrayPopup',
   component: TrayPopup,
+  argTypes: {
+    phase: {
+      control: 'select',
+      options: ['working', 'inBreak'],
+      description: 'Current timer phase',
+    },
+    remainingSeconds: {
+      control: { type: 'range', min: 0, max: 1500, step: 1 },
+      description: 'Seconds remaining in current phase',
+    },
+    isPaused: {
+      control: 'boolean',
+      description: 'Whether timer is manually paused',
+    },
+    isSmartPaused: {
+      control: 'boolean',
+      description: 'Whether timer is auto-paused (user stepped away)',
+    },
+  },
+  args: {
+    phase: 'working',
+    remainingSeconds: 1140,
+    isPaused: false,
+    isSmartPaused: false,
+  },
   decorators: [
-    (Story) => {
+    (Story, context) => {
       resetMocks();
+      setMockTimerState({
+        phase: context.args.phase as string,
+        remainingSeconds: context.args.remainingSeconds as number,
+        isPaused: context.args.isPaused as boolean,
+        isSmartPaused: context.args.isSmartPaused as boolean,
+      });
       return (
         <div style={{ width: 280, background: '#1a1a1a' }}>
           <Story />
@@ -26,33 +64,20 @@ const meta: Meta<typeof TrayPopup> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof TrayPopup>;
+type Story = StoryObj<TrayPopupArgs>;
 
 /**
  * Default working state - user is in a work session.
  */
-export const Working: Story = {
-  play: async () => {
-    setMockTimerState({
-      phase: 'working',
-      remainingSeconds: 1140,
-      isPaused: false,
-      isSmartPaused: false,
-    });
-  },
-};
+export const Working: Story = {};
 
 /**
  * Paused state - user manually paused the timer.
  */
 export const Paused: Story = {
-  play: async () => {
-    setMockTimerState({
-      phase: 'working',
-      remainingSeconds: 900,
-      isPaused: true,
-      isSmartPaused: false,
-    });
+  args: {
+    remainingSeconds: 900,
+    isPaused: true,
   },
 };
 
@@ -60,13 +85,9 @@ export const Paused: Story = {
  * Smart paused state - timer auto-paused when user stepped away.
  */
 export const SmartPaused: Story = {
-  play: async () => {
-    setMockTimerState({
-      phase: 'working',
-      remainingSeconds: 600,
-      isPaused: false,
-      isSmartPaused: true,
-    });
+  args: {
+    remainingSeconds: 600,
+    isSmartPaused: true,
   },
 };
 
@@ -74,14 +95,9 @@ export const SmartPaused: Story = {
  * On break state - user is taking a break.
  */
 export const OnBreak: Story = {
-  play: async () => {
-    setMockTimerState({
-      phase: 'onBreak',
-      remainingSeconds: 15,
-      isPaused: false,
-      isSmartPaused: false,
-      breakDurationSeconds: 20,
-    });
+  args: {
+    phase: 'inBreak',
+    remainingSeconds: 15,
   },
 };
 
@@ -89,9 +105,10 @@ export const OnBreak: Story = {
  * Loading state - initial render before state is fetched.
  */
 export const Loading: Story = {
+  // Override decorator to skip mock state setup
   decorators: [
     (Story) => {
-      // Don't initialize mock state to show loading
+      resetMocks();
       return (
         <div style={{ width: 280, background: '#1a1a1a' }}>
           <Story />
@@ -106,20 +123,9 @@ export const Loading: Story = {
  */
 export const InteractionPause: Story = {
   play: async ({ canvasElement }) => {
-    setMockTimerState({
-      phase: 'working',
-      remainingSeconds: 1140,
-      isPaused: false,
-      isSmartPaused: false,
-    });
-
     const canvas = within(canvasElement);
-
-    // Wait for the pause button to appear
     const pauseButton = await canvas.findByTestId(testIds.pauseButton);
     await userEvent.click(pauseButton);
-
-    // After clicking pause, the resume button should appear
     const resumeButton = await canvas.findByTestId(testIds.resumeButton);
     await expect(resumeButton).toBeInTheDocument();
   },
@@ -129,21 +135,14 @@ export const InteractionPause: Story = {
  * Interaction test: clicking Resume button.
  */
 export const InteractionResume: Story = {
+  args: {
+    remainingSeconds: 900,
+    isPaused: true,
+  },
   play: async ({ canvasElement }) => {
-    setMockTimerState({
-      phase: 'working',
-      remainingSeconds: 900,
-      isPaused: true,
-      isSmartPaused: false,
-    });
-
     const canvas = within(canvasElement);
-
-    // Wait for the resume button to appear
     const resumeButton = await canvas.findByTestId(testIds.resumeButton);
     await userEvent.click(resumeButton);
-
-    // After clicking resume, the pause button should appear
     const pauseButton = await canvas.findByTestId(testIds.pauseButton);
     await expect(pauseButton).toBeInTheDocument();
   },
@@ -154,20 +153,9 @@ export const InteractionResume: Story = {
  */
 export const InteractionTakeBreak: Story = {
   play: async ({ canvasElement }) => {
-    setMockTimerState({
-      phase: 'working',
-      remainingSeconds: 1140,
-      isPaused: false,
-      isSmartPaused: false,
-    });
-
     const canvas = within(canvasElement);
-
-    // Wait for the take break button
     const takeBreakButton = await canvas.findByTestId(testIds.takeBreakButton);
     await userEvent.click(takeBreakButton);
-
-    // After clicking take break, we should be on break
     const skipBreakButton = await canvas.findByTestId(testIds.skipBreakButton);
     await expect(skipBreakButton).toBeInTheDocument();
   },

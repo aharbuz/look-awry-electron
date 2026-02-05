@@ -79,6 +79,12 @@ pnpm test:e2e
 # Run E2E tests with visible browser
 pnpm test:e2e:headed
 
+# Start Storybook (component development)
+pnpm storybook
+
+# Run Storybook interaction tests (27 tests)
+pnpm test-storybook
+
 # Type check
 pnpm typecheck
 
@@ -134,20 +140,21 @@ The app uses a layered architecture designed for testability:
 
 ## Testing
 
-The app has comprehensive test coverage:
+The app has 252 tests across three layers:
 
 - **Unit Tests**: 193 Jest tests for core library and main process
-- **E2E Tests**: 32 Playwright tests for UI interactions
+- **E2E Tests**: 32 Playwright tests for full app UI interactions
+- **Storybook Tests**: 27 interaction + a11y tests for isolated components
 
 ```bash
 # Run all unit tests
 pnpm test
 
-# Run with coverage
-pnpm test:coverage
-
 # Run E2E tests
 pnpm test:e2e
+
+# Run Storybook interaction tests
+pnpm test-storybook
 ```
 
 ## License

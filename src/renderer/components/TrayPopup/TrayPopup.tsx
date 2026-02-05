@@ -13,7 +13,7 @@ function getPhaseLabel(phase: string): string {
   switch (phase) {
     case 'working':
       return 'Working';
-    case 'onBreak':
+    case 'inBreak':
       return 'On Break';
     case 'idle':
       return 'Idle';
@@ -43,7 +43,7 @@ export function TrayPopup() {
   }
 
   const isWorking = state.phase === 'working';
-  const isOnBreak = state.phase === 'onBreak';
+  const isOnBreak = state.phase === 'inBreak';
   const isPaused = state.isPaused || state.isSmartPaused;
 
   const handlePause = () => window.lookAwry.timer.pause();

@@ -20,7 +20,7 @@
 .notification-countdown {
   font-size: 24px;
   font-weight: 300;
-  color: var(--accent, #007aff);
+  color: var(--accent, #0068d6);
 }
 
 .notification-actions {
@@ -51,11 +51,11 @@
 }
 
 .action-btn.primary {
-  background: var(--accent, #007aff);
-  border-color: var(--accent, #007aff);
+  background: var(--accent, #0068d6);
+  border-color: var(--accent, #0068d6);
   color: #ffffff;
 }
 
 .action-btn.primary:hover {
-  background: var(--accent-hover, #0066cc);
+  background: var(--accent-hover, #0055b3);
 }

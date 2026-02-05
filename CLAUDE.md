@@ -31,6 +31,12 @@ pnpm test:e2e
 # Run E2E tests with visible browser
 pnpm test:e2e:headed
 
+# Start Storybook (component development)
+pnpm storybook
+
+# Run Storybook interaction tests (requires Storybook running)
+pnpm test-storybook
+
 # Build for distribution
 pnpm make
 ```
@@ -255,7 +261,7 @@ export const testIds = {
 
 ## Things to Remember
 
-1. **Run tests frequently** - `pnpm test` should always pass (193 unit tests + 32 E2E tests)
+1. **Run tests frequently** - `pnpm test` should always pass (193 unit + 32 E2E + 27 Storybook tests)
 2. **Type check before commits** - `pnpm typecheck`
 3. **Pre-break warning fires at 60 seconds** - Defined in `BreakTimer.PRE_BREAK_WARNING_THRESHOLD`
 4. **Use `/frontend-design` skill** for UI components to get polished designs

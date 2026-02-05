@@ -4,12 +4,59 @@ import { SettingsWindow } from './SettingsWindow';
 import { setMockSettings, resetMocks } from '../../../storybook/mocks/lookAwryMock';
 import { testIds } from '../../testIds';
 
-const meta: Meta<typeof SettingsWindow> = {
+interface SettingsWindowArgs {
+  breakPreset: string;
+  smartPauseEnabled: boolean;
+  launchAtLogin: boolean;
+  customWorkDurationMinutes: number;
+  customBreakDurationSeconds: number;
+}
+
+const meta: Meta<SettingsWindowArgs> = {
   title: 'Components/SettingsWindow',
   component: SettingsWindow,
+  argTypes: {
+    breakPreset: {
+      control: 'select',
+      options: ['20-20-20', 'pomodoro', 'custom'],
+      description: 'Active break schedule preset',
+    },
+    smartPauseEnabled: {
+      control: 'boolean',
+      description: 'Auto-pause when user steps away',
+    },
+    launchAtLogin: {
+      control: 'boolean',
+      description: 'Start app automatically on login',
+    },
+    customWorkDurationMinutes: {
+      control: { type: 'number', min: 1, max: 120 },
+      description: 'Custom work duration (minutes)',
+      if: { arg: 'breakPreset', eq: 'custom' },
+    },
+    customBreakDurationSeconds: {
+      control: { type: 'number', min: 5, max: 600 },
+      description: 'Custom break duration (seconds)',
+      if: { arg: 'breakPreset', eq: 'custom' },
+    },
+  },
+  args: {
+    breakPreset: '20-20-20',
+    smartPauseEnabled: true,
+    launchAtLogin: false,
+    customWorkDurationMinutes: 20,
+    customBreakDurationSeconds: 20,
+  },
   decorators: [
-    (Story) => {
+    (Story, context) => {
       resetMocks();
+      setMockSettings({
+        breakPreset: context.args.breakPreset as string,
+        smartPauseEnabled: context.args.smartPauseEnabled as boolean,
+        launchAtLogin: context.args.launchAtLogin as boolean,
+        customWorkDurationMinutes: context.args.customWorkDurationMinutes as number,
+        customBreakDurationSeconds: context.args.customBreakDurationSeconds as number,
+      });
       return (
         <div style={{ width: 320, background: '#1a1a1a' }}>
           <Story />
@@ -23,35 +70,21 @@ const meta: Meta<typeof SettingsWindow> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof SettingsWindow>;
+type Story = StoryObj<SettingsWindowArgs>;
 
 /**
  * Default 20-20-20 preset selected.
  */
-export const Preset202020: Story = {
-  play: async () => {
-    setMockSettings({
-      breakPreset: '20-20-20',
-      customWorkDurationMinutes: 20,
-      customBreakDurationSeconds: 20,
-      smartPauseEnabled: true,
-      launchAtLogin: false,
-    });
-  },
-};
+export const Preset202020: Story = {};
 
 /**
  * Pomodoro preset selected.
  */
 export const PresetPomodoro: Story = {
-  play: async () => {
-    setMockSettings({
-      breakPreset: 'pomodoro',
-      customWorkDurationMinutes: 25,
-      customBreakDurationSeconds: 300,
-      smartPauseEnabled: true,
-      launchAtLogin: false,
-    });
+  args: {
+    breakPreset: 'pomodoro',
+    customWorkDurationMinutes: 25,
+    customBreakDurationSeconds: 300,
   },
 };
 
@@ -59,14 +92,12 @@ export const PresetPomodoro: Story = {
  * Custom preset selected - shows custom duration inputs.
  */
 export const PresetCustom: Story = {
-  play: async () => {
-    setMockSettings({
-      breakPreset: 'custom',
-      customWorkDurationMinutes: 30,
-      customBreakDurationSeconds: 45,
-      smartPauseEnabled: false,
-      launchAtLogin: true,
-    });
+  args: {
+    breakPreset: 'custom',
+    customWorkDurationMinutes: 30,
+    customBreakDurationSeconds: 45,
+    smartPauseEnabled: false,
+    launchAtLogin: true,
   },
 };
 
@@ -74,12 +105,9 @@ export const PresetCustom: Story = {
  * All toggles enabled.
  */
 export const TogglesOn: Story = {
-  play: async () => {
-    setMockSettings({
-      breakPreset: '20-20-20',
-      smartPauseEnabled: true,
-      launchAtLogin: true,
-    });
+  args: {
+    smartPauseEnabled: true,
+    launchAtLogin: true,
   },
 };
 
@@ -87,12 +115,9 @@ export const TogglesOn: Story = {
  * All toggles disabled.
  */
 export const TogglesOff: Story = {
-  play: async () => {
-    setMockSettings({
-      breakPreset: '20-20-20',
-      smartPauseEnabled: false,
-      launchAtLogin: false,
-    });
+  args: {
+    smartPauseEnabled: false,
+    launchAtLogin: false,
   },
 };
 
@@ -101,22 +126,10 @@ export const TogglesOff: Story = {
  */
 export const InteractionSelectPreset: Story = {
   play: async ({ canvasElement }) => {
-    setMockSettings({
-      breakPreset: '20-20-20',
-      smartPauseEnabled: true,
-      launchAtLogin: false,
-    });
-
     const canvas = within(canvasElement);
-
-    // Wait for the settings window to render
     await canvas.findByTestId(testIds.settingsWindow);
-
-    // Click the Pomodoro preset
     const pomodoroPreset = await canvas.findByTestId(testIds.presetOptionPomodoro);
     await userEvent.click(pomodoroPreset);
-
-    // Verify the preset is now selected (has selected class)
     await expect(pomodoroPreset).toHaveClass('selected');
   },
 };
@@ -126,26 +139,11 @@ export const InteractionSelectPreset: Story = {
  */
 export const InteractionToggleSmartPause: Story = {
   play: async ({ canvasElement }) => {
-    setMockSettings({
-      breakPreset: '20-20-20',
-      smartPauseEnabled: true,
-      launchAtLogin: false,
-    });
-
     const canvas = within(canvasElement);
-
-    // Wait for settings to load
     await canvas.findByTestId(testIds.settingsWindow);
-
-    // Find and click the smart pause toggle
     const smartPauseToggle = await canvas.findByTestId(testIds.smartPauseToggle);
-
-    // Should be 'on' initially
     await expect(smartPauseToggle).toHaveClass('on');
-
     await userEvent.click(smartPauseToggle);
-
-    // Should now be off
     await expect(smartPauseToggle).not.toHaveClass('on');
   },
 };

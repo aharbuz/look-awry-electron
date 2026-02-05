@@ -25,11 +25,46 @@ LookAwry Electron is a rewrite of the macOS LookAwry app using Electron, priorit
 | P6 | Packaging & Distribution | ✅ Complete | - |
 | P7 | UI Polish & Human Testing Fixes | ✅ Complete | - |
 
-**Total Tests**: 225 (193 unit + 32 E2E)
+**Total Tests**: 252 (193 unit + 32 E2E + 27 Storybook)
 
 ---
 
 ## Session Log
+
+### Session 9 - 2026-02-05
+
+**Goal**: Verify and fix Storybook interaction tests, add interactive controls, fix a11y violations
+
+**Completed**:
+
+1. **Fixed TrayPopup phase mismatch bug**:
+   - `src/renderer/components/TrayPopup/TrayPopup.tsx` - Changed `'onBreak'` to `'inBreak'` in phase check (line 46) and `getPhaseLabel()` (line 17)
+   - This was a real bug where TrayPopup wouldn't show the "Skip Break" button during breaks
+   - Updated OnBreak story to use correct `'inBreak'` phase value
+
+2. **Ran and verified all 27 Storybook interaction tests** - All passing
+
+3. **Fixed WCAG AA color contrast violations**:
+   - `--accent` color: `#007aff` → `#0068d6` (contrast 4.01:1 → 5.30:1 with white text)
+   - `--accent-hover` color: `#0066cc` → `#0055b3`
+   - `--text-secondary` color: `#888888` → `#949494` (contrast 4.04:1 → 4.87:1 on secondary bg)
+   - Updated fallback values in all 4 component CSS files
+   - All a11y violations resolved (0 warnings in test-storybook output)
+
+4. **Added args/argTypes for interactive Storybook Controls**:
+   - TrayPopup: phase (select), remainingSeconds (range slider), isPaused, isSmartPaused (booleans)
+   - BreakOverlay: phase (select), remainingSeconds (range), breakDurationSeconds (number)
+   - SettingsWindow: breakPreset (select), smartPauseEnabled, launchAtLogin (booleans), customWorkDurationMinutes/customBreakDurationSeconds (conditionally shown for custom preset)
+   - PreBreakNotification: remainingSeconds (range slider)
+   - Stories now use args instead of play functions for initial state setup
+   - Decorator pattern: reads args → feeds into mock state before component renders
+
+**Verification**:
+- ✅ TypeScript: Passing
+- ✅ Unit tests: 193 passing
+- ✅ Storybook tests: 27 passing (0 a11y warnings)
+
+---
 
 ### Session 8 - 2026-02-04
 

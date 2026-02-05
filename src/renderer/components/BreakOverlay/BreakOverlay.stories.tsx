@@ -4,12 +4,45 @@ import { BreakOverlay } from './BreakOverlay';
 import { setMockTimerState, resetMocks } from '../../../storybook/mocks/lookAwryMock';
 import { testIds } from '../../testIds';
 
-const meta: Meta<typeof BreakOverlay> = {
+interface BreakOverlayArgs {
+  phase: string;
+  remainingSeconds: number;
+  breakDurationSeconds: number;
+}
+
+const meta: Meta<BreakOverlayArgs> = {
   title: 'Components/BreakOverlay',
   component: BreakOverlay,
+  argTypes: {
+    phase: {
+      control: 'select',
+      options: ['inBreak', 'working'],
+      description: 'Current timer phase (overlay only shows during inBreak)',
+    },
+    remainingSeconds: {
+      control: { type: 'range', min: 0, max: 600, step: 1 },
+      description: 'Seconds remaining in break',
+    },
+    breakDurationSeconds: {
+      control: { type: 'number', min: 5, max: 600 },
+      description: 'Total break duration in seconds',
+    },
+  },
+  args: {
+    phase: 'inBreak',
+    remainingSeconds: 20,
+    breakDurationSeconds: 20,
+  },
   decorators: [
-    (Story) => {
+    (Story, context) => {
       resetMocks();
+      setMockTimerState({
+        phase: context.args.phase as string,
+        remainingSeconds: context.args.remainingSeconds as number,
+        isPaused: false,
+        isSmartPaused: false,
+        breakDurationSeconds: context.args.breakDurationSeconds as number,
+      });
       return (
         <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
           <Story />
@@ -23,35 +56,19 @@ const meta: Meta<typeof BreakOverlay> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof BreakOverlay>;
+type Story = StoryObj<BreakOverlayArgs>;
 
 /**
  * Break just started - full duration remaining.
  */
-export const BreakStart: Story = {
-  play: async () => {
-    setMockTimerState({
-      phase: 'inBreak',
-      remainingSeconds: 20,
-      isPaused: false,
-      isSmartPaused: false,
-      breakDurationSeconds: 20,
-    });
-  },
-};
+export const BreakStart: Story = {};
 
 /**
  * Midway through a 20-second break.
  */
 export const Midway: Story = {
-  play: async () => {
-    setMockTimerState({
-      phase: 'inBreak',
-      remainingSeconds: 10,
-      isPaused: false,
-      isSmartPaused: false,
-      breakDurationSeconds: 20,
-    });
+  args: {
+    remainingSeconds: 10,
   },
 };
 
@@ -59,14 +76,9 @@ export const Midway: Story = {
  * Long break (Pomodoro style) - 5 minutes.
  */
 export const LongBreak: Story = {
-  play: async () => {
-    setMockTimerState({
-      phase: 'inBreak',
-      remainingSeconds: 300,
-      isPaused: false,
-      isSmartPaused: false,
-      breakDurationSeconds: 300,
-    });
+  args: {
+    remainingSeconds: 300,
+    breakDurationSeconds: 300,
   },
 };
 
@@ -74,14 +86,8 @@ export const LongBreak: Story = {
  * Almost done - last few seconds.
  */
 export const AlmostDone: Story = {
-  play: async () => {
-    setMockTimerState({
-      phase: 'inBreak',
-      remainingSeconds: 3,
-      isPaused: false,
-      isSmartPaused: false,
-      breakDurationSeconds: 20,
-    });
+  args: {
+    remainingSeconds: 3,
   },
 };
 
@@ -89,13 +95,9 @@ export const AlmostDone: Story = {
  * Not in break state - should render nothing.
  */
 export const NotInBreak: Story = {
-  play: async () => {
-    setMockTimerState({
-      phase: 'working',
-      remainingSeconds: 1140,
-      isPaused: false,
-      isSmartPaused: false,
-    });
+  args: {
+    phase: 'working',
+    remainingSeconds: 1140,
   },
 };
 
@@ -103,23 +105,13 @@ export const NotInBreak: Story = {
  * Interaction test: clicking End Break Early button.
  */
 export const InteractionEndBreakEarly: Story = {
+  args: {
+    remainingSeconds: 15,
+  },
   play: async ({ canvasElement }) => {
-    setMockTimerState({
-      phase: 'inBreak',
-      remainingSeconds: 15,
-      isPaused: false,
-      isSmartPaused: false,
-      breakDurationSeconds: 20,
-    });
-
     const canvas = within(canvasElement);
-
-    // Wait for the overlay to render
     const endBreakButton = await canvas.findByTestId(testIds.endBreakButton);
     await userEvent.click(endBreakButton);
-
-    // After ending break early, the overlay should disappear (returns null)
-    // We verify by checking that the break overlay is no longer present
     const overlay = canvas.queryByTestId(testIds.breakOverlay);
     await expect(overlay).not.toBeInTheDocument();
   },
