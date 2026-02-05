@@ -94,3 +94,9 @@ test-results/
 
 # Storybook
 storybook-static/
+
+# Agent session exports
+AGENTS/convos/
+
+# Playwright
+playwright-report/
