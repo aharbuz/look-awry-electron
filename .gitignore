@@ -95,8 +95,11 @@ test-results/
 # Storybook
 storybook-static/
 
-# Agent session exports
-AGENTS/convos/
+# AGENTS hidden dirs
+AGENTS/.context-in/
+AGENTS/.deliverables/
+AGENTS/.plans/
+AGENTS/.convos/
 
 # Playwright
 playwright-report/

@@ -570,3 +570,11 @@ e2e/                         # Playwright E2E Tests - IN PROGRESS
 
 - `../look-awry-2/FRAMEWORK-ALTERNATIVES.md` - Why Electron was chosen
 - `../look-awry-2/ARCHITECTURE-COMPARISON.md` - v1.0 vs v2.0 architecture lessons
+## 2026-02-05 21:23 - lets rebuild and repackage the app
+
+- **Session:** `e295dc85`
+- **Exit reason:** prompt_input_exit
+- **Messages:** 3 user, 6 assistant, 2 tool calls
+- **Est. tokens:** ~26k
+- **Export:** `convos/2026-02-05-2123-lets-rebuild-and-repackage-the-app.md`
+
